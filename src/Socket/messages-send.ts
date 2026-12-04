@@ -739,8 +739,18 @@ export const makeMessagesSocket = (config: SocketConfig) => {
 					}
 				}
 
-				if (isStatus && statusJidList) {
-					participantsList.push(...statusJidList)
+				if (isStatus) {
+					if (statusJidList) {
+						participantsList.push(...statusJidList)
+					}
+
+					// WA Web always appends the poster's own device to the status fanout
+					// (encryptAndSendStatusMsg: wids = [...audience, me]); without it the
+					// status never reaches the sender's other devices.
+					const selfJid = meLid || meId
+					if (!participantsList.some(p => areJidsSameUser(p, selfJid))) {
+						participantsList.push(selfJid)
+					}
 				}
 
 				const additionalDevices = await getUSyncDevices(participantsList, !!useUserDevicesCache, false)
